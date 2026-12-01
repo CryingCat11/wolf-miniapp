@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Волк</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg1: #0d1230; --bg2: #1c1446; --card: rgba(255,255,255,.07); --line: rgba(255,255,255,.12);
+    --text: #f4f1ff; --muted: #a9a4c9; --glow: #7aa8ff; --accent: #ffcf5a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: radial-gradient(120% 80% at 50% 0%, var(--bg2), var(--bg1) 70%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+  .sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .6; animation: tw 3s infinite ease-in-out; }
+  @keyframes tw { 50% { opacity: .1; } }
+  .moon { position: absolute; top: 28px; right: 26px; width: 46px; height: 46px; border-radius: 50%;
+    background: #fff4d6; box-shadow: 0 0 40px 8px rgba(255,240,200,.35); }
+  .moon::after { content: ""; position: absolute; top: -6px; left: 12px; width: 46px; height: 46px; border-radius: 50%; background: var(--bg2); }
+
+  main { position: relative; z-index: 1; max-width: 460px; margin: 0 auto; padding: 22px 18px 40px; }
+  .hello { color: var(--muted); font-size: 15px; margin: 4px 0 0; }
+  h1 { font-size: 30px; margin: 2px 0 0; letter-spacing: -.5px; }
+
+  .stage { position: relative; height: 300px; display: grid; place-items: center; margin-top: 6px; }
+  .halo { position: absolute; width: 230px; height: 230px; border-radius: 50%;
+    background: radial-gradient(circle, var(--glow) 0%, transparent 68%); opacity: .45; filter: blur(6px);
+    animation: pulse 3.2s infinite ease-in-out; }
+  @keyframes pulse { 50% { transform: scale(1.08); opacity: .6; } }
+  #wolf { position: relative; width: 250px; height: 250px; cursor: pointer; transform-origin: 50% 85%;
+    transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
+  #wolf.bounce { animation: bounce .55s; }
+  @keyframes bounce { 30% { transform: scale(var(--s)) translateY(-18px) rotate(-4deg); } 60% { transform: scale(var(--s)) translateY(0) rotate(3deg); } }
+  .bubble { position: absolute; top: 4px; left: 50%; transform: translate(-50%, 8px); opacity: 0;
+    background: #fff; color: #1b1640; padding: 9px 14px; border-radius: 16px; font-size: 15px; font-weight: 600;
+    white-space: nowrap; transition: .25s; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  .bubble.show { opacity: 1; transform: translate(-50%, 0); }
+  .bubble::after { content: ""; position: absolute; bottom: -7px; left: 50%; margin-left: -7px;
+    border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  .mood { text-align: center; color: var(--muted); font-size: 14px; margin-top: -6px; min-height: 18px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin-top: 14px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .rankrow { display: flex; justify-content: space-between; align-items: baseline; }
+  .rank { font-size: 22px; font-weight: 700; }
+  .lvl { color: var(--muted); font-size: 14px; }
+  .bar { height: 12px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin: 12px 0 8px; }
+  .fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--glow), var(--accent));
+    transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+  .next { color: var(--muted); font-size: 14px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 8px; text-align: center; }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { color: var(--muted); font-size: 12px; }
+
+  h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 22px 4px 8px; text-transform: uppercase; letter-spacing: .6px; }
+  .ladder { list-style: none; margin: 0; padding: 0; }
+  .ladder li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; margin-bottom: 6px;
+    background: var(--card); border: 1px solid var(--line); }
+  .ladder .ico { width: 30px; text-align: center; font-size: 20px; }
+  .ladder .nm { flex: 1; font-weight: 600; }
+  .ladder .need { color: var(--muted); font-size: 13px; }
+  .ladder li.locked { opacity: .45; }
+  .ladder li.locked .nm { font-weight: 500; }
+  .ladder li.cur { border-color: var(--accent); background: rgba(255,207,90,.12); }
+
+  .how { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 18px 4px 0; }
+  canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+</style>
+</head>
+<body>
+<div class="sky" id="sky"><div class="moon"></div></div>
+<canvas id="confetti"></canvas>
+<main>
+  <p class="hello" id="hello">Твой волк</p>
+  <h1 id="title">Волчонок</h1>
+
+  <div class="stage">
+    <div class="halo"></div>
+    <div class="bubble" id="bubble"></div>
+    <svg id="wolf" viewBox="0 0 200 200" aria-label="Волк"></svg>
+  </div>
+  <div class="mood" id="mood"></div>
+
+  <div class="card">
+    <div class="rankrow"><div class="rank" id="rank">Волчонок</div><div class="lvl" id="lvl">ур. 1 из 8</div></div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="next" id="next"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="aura">0</b><span>✨ аура</span></div>
+    <div class="stat"><b id="reels">0</b><span>🎬 рилсов</span></div>
+    <div class="stat"><b id="streak">0</b><span>🔥 серия</span></div>
+  </div>
+
+  <h2>Ранги стаи</h2>
+  <ul class="ladder" id="ladder"></ul>
+
+  <p class="how">За каждый рилс — 10 ауры. С 3-го дня подряд — 15. Если два дня без рилсов, серия сгорает, а волк начинает скучать. Тапни по волку😏</p>
+</main>
+
+<script>
+const RANKS = [
+  [0, "Волчонок", "🐾"], [100, "Щенок стаи", "🐶"], [300, "Юный волк", "🐺"], [600, "Охотник", "🏹"],
+  [1000, "Вожак", "🌙"], [1600, "Альфа", "😎"], [2500, "Альфа-босс", "👑"], [4000, "Легенда стаи", "⭐"],
+];
+const GLOW = ["#8fb4ff", "#8fd4ff", "#7af0d0", "#9cf07a", "#c9a6ff", "#ff9ad0", "#ffcf5a", "#ffe58a"];
+const PHRASES = ["Аура поднята😎", "Альфа доволен🐺", "Режим босса🤫", "Ещё рилсик?👀", "Ты всех могнешь🙂‍↕️",
+  "Ауф🐺", "Стая гордится", "Я расту на рилсах", "Не тыкай, я альфа😤", "Гр-р-р… шучу😏"];
+const SAD = ["Скучаю по рилсам🥺", "Где рилсы?😔", "Волку грустно…", "Покорми меня рилсом🥺"];
+
+const q = new URLSearchParams(location.search);
+const num = (k) => Math.max(0, parseInt(q.get(k) || "0", 10) || 0);
+const aura = num("a"), reels = num("r"), streak = num("s"), best = num("b");
+const name = q.get("n") || "";
+const last = q.get("l");
+
+let idx = 0;
+RANKS.forEach((r, i) => { if (aura >= r[0]) idx = i; });
+
+// сколько дней без рилсов (по Москве — как в боте)
+function mskToday() {
+  const s = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Moscow" });
+  return new Date(s + "T00:00:00Z");
+}
+const gap = last ? Math.round((mskToday() - new Date(last + "T00:00:00Z")) / 864e5) : 99;
+const sad = reels > 0 ? gap >= 2 : false;
+
+// ---------- волк (SVG) ----------
+function wolfSVG(stage, sad) {
+  const fur = ["#b9bfd6", "#aeb5cf", "#9ea6c4", "#8f97b8", "#7f87ab", "#6f779c", "#5f678e", "#e9d9a8"][stage];
+  const dark = ["#7d84a3", "#737a99", "#69708f", "#5f6685", "#555c7b", "#4b5271", "#414867", "#b89a52"][stage];
+  const belly = "#eef0f8";
+  const eyeR = stage <= 1 ? 9 : stage <= 3 ? 7.5 : 6.5;
+  let s = "";
+  // хвост
+  s += `<path d="M150 150 C185 140 192 105 178 92 C176 115 160 128 140 132 Z" fill="${dark}"/>`;
+  // грива у вожака и выше — пушистый воротник за головой
+  if (stage >= 4) {
+    for (let i = 0; i < 11; i++) {
+      const a = Math.PI * (0.05 + i * 0.09), cx = 100 - Math.cos(a) * 50, cy = 118 + Math.sin(a) * 6;
+      s += `<path d="M${cx - 9} ${cy - 6} L${100 - Math.cos(a) * 64} ${cy + 16} L${cx + 9} ${cy - 2} Z" fill="${dark}"/>`;
+    }
+  }
+  // тело
+  s += `<ellipse cx="100" cy="155" rx="${46 + stage * 1.5}" ry="34" fill="${fur}"/>`;
+  s += `<ellipse cx="100" cy="162" rx="26" ry="22" fill="${belly}"/>`;
+  // лапы
+  s += `<ellipse cx="78" cy="186" rx="13" ry="8" fill="${dark}"/><ellipse cx="122" cy="186" rx="13" ry="8" fill="${dark}"/>`;
+  // уши
+  const earDrop = sad ? 10 : 0;
+  s += `<path d="M58 ${70 + earDrop} L66 ${22 + earDrop * 1.5} L92 58 Z" fill="${dark}"/>`;
+  s += `<path d="M142 ${70 + earDrop} L134 ${22 + earDrop * 1.5} L108 58 Z" fill="${dark}"/>`;
+  s += `<path d="M66 ${64 + earDrop} L70 ${36 + earDrop * 1.4} L86 60 Z" fill="#f2b8c6"/>`;
+  s += `<path d="M134 ${64 + earDrop} L130 ${36 + earDrop * 1.4} L114 60 Z" fill="#f2b8c6"/>`;
+  // голова
+  s += `<path d="M100 40 C140 40 156 70 152 96 C148 122 126 134 100 134 C74 134 52 122 48 96 C44 70 60 40 100 40 Z" fill="${fur}"/>`;
+  // щёки-«баки»
+  s += `<path d="M50 98 L36 112 L58 112 Z" fill="${fur}"/><path d="M150 98 L164 112 L142 112 Z" fill="${fur}"/>`;
+  // маска
+  s += `<path d="M100 74 C122 74 134 92 132 108 C130 124 116 132 100 132 C84 132 70 124 68 108 C66 92 78 74 100 74 Z" fill="${belly}"/>`;
+  // глаза
+  if (stage >= 5) {
+    // очки альфы
+    s += `<path d="M58 84 H96 V92 C96 104 88 110 78 110 C66 110 58 102 58 92 Z" fill="#14121f"/>`;
+    s += `<path d="M104 84 H142 V92 C142 102 134 110 122 110 C112 110 104 104 104 92 Z" fill="#14121f"/>`;
+    s += `<rect x="94" y="85" width="12" height="4" fill="#14121f"/>`;
+    s += `<path d="M64 89 L74 89" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
+    s += `<path d="M110 89 L120 89" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
+  } else if (sad) {
+    s += `<path d="M70 92 Q78 100 88 92" stroke="#22203a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    s += `<path d="M112 92 Q122 100 130 92" stroke="#22203a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    s += `<ellipse cx="84" cy="106" rx="3" ry="5" fill="#8fd0ff" opacity=".9"/>`;
+  } else {
+    s += `<circle cx="79" cy="92" r="${eyeR}" fill="#22203a"/><circle cx="121" cy="92" r="${eyeR}" fill="#22203a"/>`;
+    s += `<circle cx="${81.5}" cy="${89}" r="${eyeR * 0.38}" fill="#fff"/><circle cx="${123.5}" cy="${89}" r="${eyeR * 0.38}" fill="#fff"/>`;
+  }
+  // нос и рот
+  s += `<path d="M92 108 Q100 103 108 108 Q104 116 100 116 Q96 116 92 108 Z" fill="#22203a"/>`;
+  if (sad) s += `<path d="M90 126 Q100 119 110 126" stroke="#22203a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  else {
+    s += `<path d="M100 116 V121 M100 121 Q92 128 86 122 M100 121 Q108 128 114 122" stroke="#22203a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    if (stage === 1) s += `<path d="M96 124 Q100 134 104 124 Z" fill="#ff8fa8"/>`;
+    if (stage >= 3) s += `<path d="M89 124 L91 130 L93 124 Z M107 124 L109 130 L111 124 Z" fill="#fff"/>`;
+  }
+  // корона
+  if (stage >= 6) {
+    s += `<path d="M76 46 L80 22 L92 36 L100 16 L108 36 L120 22 L124 46 Z" fill="#ffcf3a" stroke="#d99a12" stroke-width="2.5" stroke-linejoin="round"/>`;
+    s += `<circle cx="100" cy="36" r="4" fill="#ff5f7e"/><circle cx="85" cy="40" r="3" fill="#5fc8ff"/><circle cx="115" cy="40" r="3" fill="#5fc8ff"/>`;
+  }
+  // искры у легенды
+  if (stage >= 7) {
+    [[30, 40], [172, 56], [24, 132], [178, 150], [150, 20]].forEach(([x, y], i) =>
+      s += `<path d="M${x} ${y - 8} L${x + 2.5} ${y - 2.5} L${x + 8} ${y} L${x + 2.5} ${y + 2.5} L${x} ${y + 8} L${x - 2.5} ${y + 2.5} L${x - 8} ${y} L${x - 2.5} ${y - 2.5} Z" fill="#ffe58a"><animate attributeName="opacity" values="1;.2;1" dur="${1.6 + i * .3}s" repeatCount="indefinite"/></path>`);
+  }
+  return s;
+}
+
+// ---------- отрисовка ----------
+const $ = (id) => document.getElementById(id);
+const wolf = $("wolf");
+const scale = 0.72 + idx * 0.04;
+wolf.style.setProperty("--s", scale);
+wolf.style.transform = `scale(${scale})`;
+wolf.innerHTML = wolfSVG(idx, sad);
+document.documentElement.style.setProperty("--glow", GLOW[idx]);
+
+$("hello").textContent = name ? `${name}, это твой волк` : "Твой волк";
+$("title").textContent = RANKS[idx][1];
+$("rank").textContent = `${RANKS[idx][2]} ${RANKS[idx][1]}`;
+$("lvl").textContent = `ур. ${idx + 1} из ${RANKS.length}`;
+$("mood").textContent = reels === 0 ? "Волчонок ждёт первый рилс👀" : sad ? "Волк скучает: давно не было рилсов🥺" : streak >= 3 ? `Серия ${streak} дн. — волк на подъёме🔥` : "Волк сыт и доволен";
+
+function count(el, to) {
+  const t0 = performance.now(), d = 900;
+  (function f(t) { const k = Math.min(1, (t - t0) / d); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
+}
+count($("aura"), aura); count($("reels"), reels); count($("streak"), streak);
+
+if (idx + 1 < RANKS.length) {
+  const from = RANKS[idx][0], to = RANKS[idx + 1][0];
+  setTimeout(() => $("fill").style.width = Math.max(3, (aura - from) / (to - from) * 100) + "%", 150);
+  $("next").textContent = `До «${RANKS[idx + 1][1]}» — ${to - aura} ауры (≈${Math.ceil((to - aura) / 10)} рилсов)`;
+} else {
+  setTimeout(() => $("fill").style.width = "100%", 150);
+  $("next").textContent = "Максимальный ранг. Выше только звёзды⭐";
+}
+if (best > 0) $("next").textContent += ` · рекорд серии: ${best} дн.`;
+
+$("ladder").innerHTML = RANKS.map((r, i) =>
+  `<li class="${i < idx ? "" : i === idx ? "cur" : "locked"}"><span class="ico">${i <= idx ? r[2] : "🔒"}</span>` +
+  `<span class="nm">${r[1]}</span><span class="need">${i <= idx ? (i === idx ? "сейчас" : "✓") : r[0] + " ауры"}</span></li>`).join("");
+
+// звёзды
+const sky = $("sky");
+for (let i = 0; i < 45; i++) {
+  const st = document.createElement("div"); st.className = "star";
+  st.style.left = Math.random() * 100 + "%"; st.style.top = Math.random() * 70 + "%";
+  st.style.animationDelay = Math.random() * 3 + "s"; sky.appendChild(st);
+}
+
+// ---------- Telegram ----------
+const tg = window.Telegram && Telegram.WebApp;
+try { tg.ready(); tg.expand(); tg.setHeaderColor("#1c1446"); tg.setBackgroundColor("#0d1230"); } catch (e) {}
+const haptic = (k) => { try { tg.HapticFeedback.impactOccurred(k); } catch (e) {} };
+
+// тап по волку
+let hideT;
+wolf.addEventListener("click", () => {
+  wolf.classList.remove("bounce"); void wolf.offsetWidth; wolf.classList.add("bounce");
+  haptic("medium");
+  const list = sad ? SAD : PHRASES;
+  const b = $("bubble"); b.textContent = list[Math.floor(Math.random() * list.length)]; b.classList.add("show");
+  clearTimeout(hideT); hideT = setTimeout(() => b.classList.remove("show"), 1600);
+});
+
+// конфетти, если ранг вырос с прошлого открытия
+function confetti() {
+  const c = $("confetti"), x = c.getContext("2d");
+  c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; x.scale(devicePixelRatio, devicePixelRatio);
+  const cols = ["#ffcf5a", "#ff8fb1", "#7aa8ff", "#7af0d0", "#fff"];
+  const ps = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .35, vx: (Math.random() - .5) * 12,
+    vy: Math.random() * -12 - 3, r: Math.random() * 6 + 3, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6 }));
+  const t0 = performance.now();
+  (function f(t) {
+    x.clearRect(0, 0, innerWidth, innerHeight);
+    ps.forEach(p => { p.vy += .32; p.x += p.vx; p.y += p.vy; p.a += .2; x.fillStyle = p.c;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+    if (t - t0 < 3500) requestAnimationFrame(f); else x.clearRect(0, 0, innerWidth, innerHeight);
+  })(t0);
+}
+try {
+  const seen = parseInt(localStorage.getItem("wolfRank") ?? "-1", 10);
+  if (seen >= 0 && idx > seen) {
+    setTimeout(() => { confetti(); haptic("heavy"); const b = $("bubble"); b.textContent = `Новый ранг: ${RANKS[idx][1]}!`; b.classList.add("show"); setTimeout(() => b.classList.remove("show"), 2500); }, 500);
+  }
+  localStorage.setItem("wolfRank", String(idx));
+} catch (e) {}
+</script>
+</body>
+</html>
