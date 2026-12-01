@@ -2,99 +2,245 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Волк</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg1: #0d1230; --bg2: #1c1446; --card: rgba(255,255,255,.07); --line: rgba(255,255,255,.12);
+    --bg1: #0b1029; --bg2: #1b1446; --card: rgba(255,255,255,.065); --line: rgba(255,255,255,.11);
     --text: #f4f1ff; --muted: #a9a4c9; --glow: #7aa8ff; --accent: #ffcf5a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; min-height: 100%; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif;
-    color: var(--text);
-    background: radial-gradient(120% 80% at 50% 0%, var(--bg2), var(--bg1) 70%);
-    background-attachment: fixed;
-    overflow-x: hidden;
+    color: var(--text); background: linear-gradient(180deg, var(--bg2) 0%, var(--bg1) 60%);
+    background-attachment: fixed; overflow-x: hidden; -webkit-user-select: none; user-select: none;
   }
-  .sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-  .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .6; animation: tw 3s infinite ease-in-out; }
-  @keyframes tw { 50% { opacity: .1; } }
-  .moon { position: absolute; top: 28px; right: 26px; width: 46px; height: 46px; border-radius: 50%;
-    background: #fff4d6; box-shadow: 0 0 40px 8px rgba(255,240,200,.35); }
-  .moon::after { content: ""; position: absolute; top: -6px; left: 12px; width: 46px; height: 46px; border-radius: 50%; background: var(--bg2); }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 
-  main { position: relative; z-index: 1; max-width: 460px; margin: 0 auto; padding: 22px 18px 40px; }
+  .sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .55; animation: tw 3s infinite ease-in-out; }
+  @keyframes tw { 50% { opacity: .08; } }
+  .shoot { position: absolute; width: 90px; height: 2px; border-radius: 2px; opacity: 0;
+    background: linear-gradient(90deg, rgba(255,255,255,.9), transparent); transform: rotate(-25deg); }
+  .shoot.go { animation: shoot 1.1s ease-out forwards; }
+  @keyframes shoot { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: -260px 120px; } }
+  #moon { position: absolute; top: 22px; right: 18px; width: 62px; height: 62px; filter: drop-shadow(0 0 18px rgba(255,236,190,.55)); transition: filter .6s; }
+  #moon.howl { filter: drop-shadow(0 0 40px rgba(255,236,190,1)); }
+
+  main { position: relative; z-index: 1; max-width: 460px; margin: 0 auto; padding: 18px 16px 48px; }
   .hello { color: var(--muted); font-size: 15px; margin: 4px 0 0; }
+  .titlerow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   h1 { font-size: 30px; margin: 2px 0 0; letter-spacing: -.5px; }
+  .namebtn { font-size: 13px; padding: 6px 11px; border-radius: 99px; background: rgba(255,207,90,.16); color: var(--accent);
+    border: 1px solid rgba(255,207,90,.35); margin-top: 6px; animation: nudge 2.4s infinite; }
+  @keyframes nudge { 0%, 80%, 100% { transform: none; } 85% { transform: rotate(-4deg); } 90% { transform: rotate(4deg); } 95% { transform: rotate(-2deg); } }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { font-size: 12.5px; padding: 5px 10px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
+  .chip.hot { color: #ffe18a; border-color: rgba(255,207,90,.45); background: rgba(255,207,90,.12); animation: glowchip 1.6s infinite; }
+  @keyframes glowchip { 50% { box-shadow: 0 0 14px rgba(255,207,90,.45); } }
 
-  .stage { position: relative; height: 300px; display: grid; place-items: center; margin-top: 6px; }
-  .halo { position: absolute; width: 230px; height: 230px; border-radius: 50%;
-    background: radial-gradient(circle, var(--glow) 0%, transparent 68%); opacity: .45; filter: blur(6px);
-    animation: pulse 3.2s infinite ease-in-out; }
-  @keyframes pulse { 50% { transform: scale(1.08); opacity: .6; } }
-  #wolf { position: relative; width: 250px; height: 250px; cursor: pointer; transform-origin: 50% 85%;
-    transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
-  #wolf.bounce { animation: bounce .55s; }
-  @keyframes bounce { 30% { transform: scale(var(--s)) translateY(-18px) rotate(-4deg); } 60% { transform: scale(var(--s)) translateY(0) rotate(3deg); } }
-  .bubble { position: absolute; top: 4px; left: 50%; transform: translate(-50%, 8px); opacity: 0;
-    background: #fff; color: #1b1640; padding: 9px 14px; border-radius: 16px; font-size: 15px; font-weight: 600;
+  .stage { position: relative; height: 310px; display: grid; place-items: center; margin-top: 2px; }
+  .halo { position: absolute; width: 240px; height: 240px; border-radius: 50%; top: 18px; left: 50%; margin-left: -120px;
+    background: radial-gradient(circle, var(--glow) 0%, transparent 68%); opacity: .42; filter: blur(6px); animation: pulse 3.4s infinite ease-in-out; }
+  @keyframes pulse { 50% { transform: scale(1.08); opacity: .58; } }
+  .ground { position: absolute; bottom: 22px; left: 50%; width: 220px; height: 26px; margin-left: -110px; border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(0,0,0,.45), transparent 70%); }
+  #wolfwrap { position: relative; width: 260px; height: 260px; cursor: pointer; transform: scale(var(--s)); transform-origin: 50% 90%; }
+  #wolfwrap.jump { animation: jump .6s cubic-bezier(.3,1.5,.5,1); }
+  @keyframes jump { 35% { transform: scale(var(--s)) translateY(-26px) scale(1.04, .97); } 60% { transform: scale(var(--s)) scale(.97, 1.03); } 80% { transform: scale(var(--s)) scale(1.01, .99); } }
+  #wolfwrap.spin #wolf { animation: spin .9s cubic-bezier(.4,1.3,.5,1); transform-origin: 50% 55%; }
+  @keyframes spin { 50% { transform: translateY(-30px) rotate(180deg); } 100% { transform: rotate(360deg); } }
+  #wolf { width: 100%; height: 100%; overflow: visible; }
+  #wolf .tail { transform-box: view-box; transform-origin: 146px 152px; animation: wag 1.1s infinite ease-in-out; }
+  #wolf.happy .tail { animation-duration: .36s; }
+  #wolf.sad .tail { animation: none; transform: rotate(40deg); }
+  @keyframes wag { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(13deg); } }
+  #wolf .body { transform-box: view-box; transform-origin: 100px 192px; animation: breathe 3.2s infinite ease-in-out; }
+  #wolf.sad .body { animation-duration: 5.5s; }
+  @keyframes breathe { 50% { transform: scale(1.025, 1.035); } }
+  #wolf .head { transform-box: view-box; transform-origin: 100px 128px; animation: bob 3.2s infinite ease-in-out; }
+  @keyframes bob { 50% { transform: translateY(1.6px); } }
+  #wolf.happy .head { animation: tilt .9s ease-in-out; }
+  @keyframes tilt { 30% { transform: rotate(-7deg); } 70% { transform: rotate(6deg); } }
+  #wolf.howling .head { animation: howl 2.2s ease-in-out; }
+  @keyframes howl { 15%, 75% { transform: rotate(-24deg) translateY(-6px); } }
+  #wolf.sad .head { animation: none; transform: rotate(6deg) translateY(5px); }
+  #wolf .eyes { transform-box: view-box; transform-origin: 100px 92px; animation: blink 4.6s infinite; }
+  @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+  #wolf.howling .eyes { animation: none; transform: scaleY(.12); }
+  #wolf .earL { transform-box: view-box; transform-origin: 80px 64px; animation: twitchL 7s infinite; }
+  #wolf .earR { transform-box: view-box; transform-origin: 120px 64px; animation: twitchR 9s 2s infinite; }
+  @keyframes twitchL { 0%, 90%, 100% { transform: none; } 92% { transform: rotate(-12deg); } 95% { transform: rotate(4deg); } }
+  @keyframes twitchR { 0%, 90%, 100% { transform: none; } 92% { transform: rotate(12deg); } 95% { transform: rotate(-4deg); } }
+  #wolf .cape { transform-box: view-box; transform-origin: 100px 122px; animation: cape 2.6s infinite ease-in-out; }
+  @keyframes cape { 50% { transform: skewX(-4deg) scaleX(1.04); } }
+  #wolf .haloring { animation: halo 3s infinite ease-in-out; }
+  @keyframes halo { 50% { transform: translateY(-3px); } }
+  #wolf .tear { animation: tear 2.4s infinite ease-in; }
+  @keyframes tear { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .9; } 100% { transform: translateY(16px); opacity: 0; } }
+
+  .bubble { position: absolute; top: 0; left: 50%; transform: translate(-50%, 8px); opacity: 0; z-index: 3;
+    background: #fff; color: #1b1640; padding: 9px 14px; border-radius: 16px; font-size: 15px; font-weight: 650;
     white-space: nowrap; transition: .25s; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
   .bubble.show { opacity: 1; transform: translate(-50%, 0); }
-  .bubble::after { content: ""; position: absolute; bottom: -7px; left: 50%; margin-left: -7px;
-    border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
-  .mood { text-align: center; color: var(--muted); font-size: 14px; margin-top: -6px; min-height: 18px; }
+  .bubble::after { content: ""; position: absolute; bottom: -7px; left: 50%; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  .float { position: absolute; pointer-events: none; font-size: 22px; z-index: 4; animation: floatup 1.3s ease-out forwards; opacity: 0; }
+  @keyframes floatup { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; transform: translateY(-10px) scale(1.1); } 100% { opacity: 0; transform: translateY(-90px) scale(1); } }
+  .gain { position: absolute; z-index: 4; font-weight: 800; font-size: 26px; color: var(--accent); text-shadow: 0 2px 12px rgba(255,207,90,.6);
+    pointer-events: none; animation: gain 2s ease-out forwards; }
+  @keyframes gain { 0% { opacity: 0; transform: translateY(10px) scale(.5); } 20% { opacity: 1; transform: translateY(-6px) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-60px); } }
+  #bowl { position: absolute; bottom: 14px; right: 22px; width: 64px; height: 40px; }
+  .bone { position: absolute; width: 40px; height: 18px; z-index: 3; pointer-events: none; }
+  .bone.drop { animation: drop .9s cubic-bezier(.5,0,.7,1) forwards; }
+  @keyframes drop { 0% { transform: translateY(-260px) rotate(-200deg); } 75% { transform: translateY(0) rotate(10deg); } 88% { transform: translateY(-12px) rotate(-6deg); } 100% { transform: translateY(0) rotate(0); } }
+  .mood { text-align: center; color: var(--muted); font-size: 14px; margin-top: -4px; min-height: 18px; }
 
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin-top: 14px;
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .card h3 { margin: 0 0 4px; font-size: 17px; }
+  .sub { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+  .sub b { color: var(--text); }
   .rankrow { display: flex; justify-content: space-between; align-items: baseline; }
-  .rank { font-size: 22px; font-weight: 700; }
+  .rank { font-size: 21px; font-weight: 750; }
   .lvl { color: var(--muted); font-size: 14px; }
   .bar { height: 12px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin: 12px 0 8px; }
   .fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--glow), var(--accent));
-    transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
-  .next { color: var(--muted); font-size: 14px; }
+    transition: width 1.3s cubic-bezier(.2,.8,.2,1); position: relative; overflow: hidden; }
+  .fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+    transform: translateX(-100%); animation: shine 2.8s 1.4s infinite; }
+  @keyframes shine { 60%, 100% { transform: translateX(100%); } }
+  .fill.green { background: linear-gradient(90deg, #4fd39a, #b5f58a); }
+
+  .chestcard { display: flex; gap: 14px; align-items: center; }
+  #chest { width: 104px; height: 96px; flex: none; position: relative; cursor: pointer; }
+  #chest svg { width: 100%; height: 100%; overflow: visible; }
+  #chest .lid { transform-box: view-box; transform-origin: 14px 46px; transition: transform .55s cubic-bezier(.3,1.6,.5,1); }
+  #chest.ready svg { animation: wiggle 2.6s infinite; transform-origin: 50% 90%; }
+  @keyframes wiggle { 0%, 70%, 100% { transform: none; } 75% { transform: rotate(-6deg); } 80% { transform: rotate(6deg); } 85% { transform: rotate(-4deg); } 90% { transform: rotate(3deg); } }
+  #chest.shake svg { animation: shake .75s; transform-origin: 50% 90%; }
+  @keyframes shake { 10%, 50%, 90% { transform: translateX(-4px) rotate(-4deg); } 30%, 70% { transform: translateX(4px) rotate(4deg); } }
+  #chest.open .lid { transform: rotate(-32deg) translateY(-6px); }
+  #chest .rays { opacity: 0; transform-box: view-box; transform-origin: 52px 46px; transition: opacity .4s; }
+  #chest.open .rays { opacity: 1; animation: rays 6s linear infinite; }
+  @keyframes rays { to { transform: rotate(360deg); } }
+  #chest.empty { opacity: .55; filter: grayscale(.5); }
+  .chestinfo { flex: 1; }
+  .reward { font-size: 22px; font-weight: 800; color: var(--accent); margin: 4px 0 8px; animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+  .btn { display: inline-block; padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 15px;
+    background: linear-gradient(135deg, #ffd66b, #ffad42); color: #3a2300; box-shadow: 0 6px 18px rgba(255,180,60,.35); }
+  .btn:active { transform: scale(.96); }
+  .btn.ghost { background: var(--card); color: var(--text); box-shadow: none; border: 1px solid var(--line); }
 
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 8px; text-align: center; }
   .stat b { display: block; font-size: 22px; }
   .stat span { color: var(--muted); font-size: 12px; }
 
-  h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 22px 4px 8px; text-transform: uppercase; letter-spacing: .6px; }
+  h2 { font-size: 14px; color: var(--muted); font-weight: 650; margin: 24px 4px 8px; text-transform: uppercase; letter-spacing: .6px; display: flex; justify-content: space-between; align-items: baseline; }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+  .outfits, .badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .item { aspect-ratio: 1; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; font-size: 26px; position: relative; transition: transform .15s, border-color .2s, background .2s; }
+  .item small { font-size: 10.5px; color: var(--muted); }
+  .item.on { border-color: var(--accent); background: rgba(255,207,90,.14); }
+  .item.on::after { content: "✓"; position: absolute; top: 4px; right: 7px; font-size: 11px; color: var(--accent); font-weight: 800; }
+  .item.locked { opacity: .35; }
+  .item:active, .badge:active { transform: scale(.92); }
+  .badge { border-radius: 16px; background: var(--card); border: 1px solid var(--line); padding: 10px 4px 8px; text-align: center; transition: transform .15s; }
+  .badge .ic { font-size: 26px; display: block; }
+  .badge .nm { font-size: 10.5px; color: var(--muted); display: block; margin-top: 4px; line-height: 1.2; }
+  .badge.got { border-color: rgba(255,207,90,.45); background: rgba(255,207,90,.1); }
+  .badge.got .nm { color: var(--text); }
+  .badge.no .ic { filter: grayscale(1); opacity: .3; }
+  .badge.shine { animation: badgein 1s cubic-bezier(.3,1.6,.5,1) 1.2s both; }
+  @keyframes badgein { 0% { transform: scale(.3) rotate(-25deg); box-shadow: 0 0 0 rgba(255,207,90,0); } 60% { box-shadow: 0 0 22px rgba(255,207,90,.8); } }
+
   .ladder { list-style: none; margin: 0; padding: 0; }
-  .ladder li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; margin-bottom: 6px;
-    background: var(--card); border: 1px solid var(--line); }
-  .ladder .ico { width: 30px; text-align: center; font-size: 20px; }
+  .ladder li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; margin-bottom: 6px; background: var(--card); border: 1px solid var(--line); }
+  .ladder .ico { width: 28px; text-align: center; font-size: 19px; }
   .ladder .nm { flex: 1; font-weight: 600; }
   .ladder .need { color: var(--muted); font-size: 13px; }
   .ladder li.locked { opacity: .45; }
-  .ladder li.locked .nm { font-weight: 500; }
   .ladder li.cur { border-color: var(--accent); background: rgba(255,207,90,.12); }
+  .ladder .gift { font-size: 15px; margin-left: 6px; }
 
-  .how { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 18px 4px 0; }
-  canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  .how { color: var(--muted); font-size: 13.5px; line-height: 1.55; margin: 18px 4px 0; }
+
+  .sheet { position: fixed; inset: 0; z-index: 10; display: none; align-items: flex-end; justify-content: center; background: rgba(5,6,20,.6); }
+  .sheet.show { display: flex; animation: fade .2s; }
+  @keyframes fade { from { opacity: 0; } }
+  .sheet .box { width: 100%; max-width: 460px; background: #1b1840; border-radius: 22px 22px 0 0; padding: 20px 18px 34px; animation: up .3s cubic-bezier(.2,1,.3,1); }
+  @keyframes up { from { transform: translateY(100%); } }
+  .sheet input { width: 100%; font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.08); color: var(--text); margin: 12px 0; outline: none; -webkit-user-select: text; user-select: text; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; z-index: 11; background: #fff; color: #1b1640;
+    padding: 10px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; transition: .25s; pointer-events: none; max-width: 90%; text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 9; }
 </style>
 </head>
 <body>
-<div class="sky" id="sky"><div class="moon"></div></div>
+<div class="sky" id="sky">
+  <svg id="moon" viewBox="0 0 64 64" aria-hidden="true">
+    <defs><mask id="crescent"><rect width="64" height="64" fill="#fff"/><circle cx="45" cy="21" r="23" fill="#000"/></mask></defs>
+    <circle cx="32" cy="32" r="26" fill="#fff3d1" mask="url(#crescent)"/>
+  </svg>
+</div>
 <canvas id="confetti"></canvas>
+
 <main>
   <p class="hello" id="hello">Твой волк</p>
-  <h1 id="title">Волчонок</h1>
+  <div class="titlerow"><h1 id="title">Волк</h1><button class="namebtn" id="namebtn" hidden>🏷️ Дать имя</button></div>
+  <div class="chips" id="chips"></div>
 
-  <div class="stage">
+  <div class="stage" id="stage">
     <div class="halo"></div>
     <div class="bubble" id="bubble"></div>
-    <svg id="wolf" viewBox="0 0 200 200" aria-label="Волк"></svg>
+    <div class="ground"></div>
+    <div id="wolfwrap"><svg id="wolf" viewBox="0 0 200 200" aria-label="Волк"></svg></div>
+    <svg id="bowl" viewBox="0 0 64 40" aria-hidden="true">
+      <ellipse cx="32" cy="14" rx="28" ry="7" fill="#3c2f6b"/>
+      <path d="M4 14 Q8 36 32 36 Q56 36 60 14 Z" fill="#e2566d"/>
+      <path d="M4 14 Q32 22 60 14" stroke="#ff8fa0" stroke-width="2" fill="none"/>
+      <text x="32" y="31" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" font-family="-apple-system, sans-serif">АУФ</text>
+    </svg>
   </div>
   <div class="mood" id="mood"></div>
 
+  <div class="card chestcard">
+    <div id="chest">
+      <svg viewBox="0 0 104 96" aria-hidden="true">
+        <g class="rays"><path d="M52 46 L42 -14 L62 -14 Z M52 46 L114 28 L114 52 Z M52 46 L-10 28 L-10 52 Z M52 46 L104 -6 L114 10 Z M52 46 L0 -6 L-10 10 Z" fill="rgba(255,220,120,.35)"/></g>
+        <ellipse cx="52" cy="90" rx="40" ry="5" fill="rgba(0,0,0,.35)"/>
+        <rect x="14" y="44" width="76" height="44" rx="6" fill="#9a5a2c"/>
+        <rect x="14" y="44" width="76" height="9" fill="#7d4720"/>
+        <rect x="24" y="44" width="8" height="44" fill="#f0b23a"/><rect x="72" y="44" width="8" height="44" fill="#f0b23a"/>
+        <rect x="44" y="52" width="16" height="16" rx="3" fill="#f0b23a"/><circle cx="52" cy="60" r="3" fill="#5a3214"/>
+        <g class="lid">
+          <path d="M12 46 L12 32 Q12 14 52 14 Q92 14 92 32 L92 46 Z" fill="#b06a34"/>
+          <path d="M24 46 L24 18 L32 16 L32 46 Z M72 16 L80 18 L80 46 L72 46 Z" fill="#f0b23a"/>
+          <path d="M12 40 H92 V46 H12 Z" fill="#7d4720"/>
+        </g>
+      </svg>
+    </div>
+    <div class="chestinfo" id="chestinfo"></div>
+  </div>
+
+  <div class="card" id="weekcard">
+    <h3>🏆 Испытание недели</h3>
+    <div class="sub" id="weektext"></div>
+    <div class="bar"><div class="fill green" id="weekfill"></div></div>
+    <div class="sub" id="weeknote"></div>
+  </div>
+
   <div class="card">
-    <div class="rankrow"><div class="rank" id="rank">Волчонок</div><div class="lvl" id="lvl">ур. 1 из 8</div></div>
+    <div class="rankrow"><div class="rank" id="rank"></div><div class="lvl" id="lvl"></div></div>
     <div class="bar"><div class="fill" id="fill"></div></div>
-    <div class="next" id="next"></div>
+    <div class="sub" id="next"></div>
   </div>
 
   <div class="stats">
@@ -103,11 +249,34 @@
     <div class="stat"><b id="streak">0</b><span>🔥 серия</span></div>
   </div>
 
+  <h2>Наряды <small>тапни, чтобы надеть</small></h2>
+  <div class="outfits" id="outfits"></div>
+
+  <h2>Достижения <small id="achcount"></small></h2>
+  <div class="badges" id="badges"></div>
+
   <h2>Ранги стаи</h2>
   <ul class="ladder" id="ladder"></ul>
 
-  <p class="how">За каждый рилс — 10 ауры. С 3-го дня подряд — 15. Если два дня без рилсов, серия сгорает, а волк начинает скучать. Тапни по волку😏</p>
+  <p class="how">
+    🎬 Рилс в инсте — 10 ауры, с 3-го дня подряд — 15.<br>
+    🔥 Два дня без рилсов — серия сгорает, а волк грустит.<br>
+    🧰 Сундук — раз в день, новый в полночь по Москве.<br>
+    🏆 Испытание недели — +100, ⭐ рилс дня — +20, 🏅 достижение — +15.<br>
+    Тапни по волку😏 Подержи — завоет. Тапни 5 раз подряд — увидишь.
+  </p>
 </main>
+
+<div class="sheet" id="namesheet">
+  <div class="box">
+    <h3 style="margin:0">Как зовут волка?</h3>
+    <div class="sub">Имя будет и в боте, и здесь. Потом можно поменять.</div>
+    <input id="nameinput" maxlength="20" placeholder="Например, Шарик" autocomplete="off">
+    <button class="btn" id="namesave">Готово</button>
+    <button class="btn ghost" id="namecancel" style="margin-left:8px">Отмена</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
 const RANKS = [
@@ -115,177 +284,359 @@ const RANKS = [
   [1000, "Вожак", "🌙"], [1600, "Альфа", "😎"], [2500, "Альфа-босс", "👑"], [4000, "Легенда стаи", "⭐"],
 ];
 const GLOW = ["#8fb4ff", "#8fd4ff", "#7af0d0", "#9cf07a", "#c9a6ff", "#ff9ad0", "#ffcf5a", "#ffe58a"];
+const ITEMS = [
+  { id: "flower", ic: "🌸", nm: "Цветок", rank: 0, slot: "ear" },
+  { id: "scarf", ic: "🧣", nm: "Шарф", rank: 1, slot: "neck" },
+  { id: "cap", ic: "🧢", nm: "Кепка", rank: 2, slot: "head" },
+  { id: "chain", ic: "⛓️", nm: "Цепь", rank: 3, slot: "neck" },
+  { id: "cape", ic: "🦸", nm: "Плащ", rank: 4, slot: "back" },
+  { id: "shades", ic: "🕶️", nm: "Очки", rank: 5, slot: "eyes" },
+  { id: "crown", ic: "👑", nm: "Корона", rank: 6, slot: "head" },
+  { id: "halo", ic: "😇", nm: "Нимб", rank: 7, slot: "fx" },
+];
+const ACH = [
+  ["first", "🎬", "Первый рилс", "скинуть первый рилс"], ["s3", "🔥", "Разогрев", "3 дня подряд с рилсами"],
+  ["s7", "📅", "Неделя в строю", "7 дней подряд"], ["s30", "🌋", "Месяц огня", "30 дней подряд"],
+  ["d10", "💥", "Залп", "10 рилсов за один день"], ["r50", "🎞️", "Киноман", "50 рилсов всего"],
+  ["r200", "🍿", "Кинокритик", "200 рилсов всего"], ["r500", "🎥", "Режиссёр", "500 рилсов всего"],
+  ["c7", "🧰", "Кладоискатель", "открыть 7 сундуков"], ["jp", "💎", "Джекпот", "выбить джекпот из сундука", true],
+  ["star", "⭐", "Звезда дня", "получить «рилс дня»"], ["week", "🏆", "Испытание", "выполнить испытание недели"],
+  ["name", "🏷️", "Крёстная", "дать волку имя"], ["legend", "👑", "Легенда", "дойти до «Легенды стаи»", true],
+];
+const CHEST = { a5: "+5 ауры", a10: "+10 ауры", a20: "+20 ауры", a30: "+30 ауры", x2: "⚡ x2 на рилсы", jp: "💎 +50 ДЖЕКПОТ" };
 const PHRASES = ["Аура поднята😎", "Альфа доволен🐺", "Режим босса🤫", "Ещё рилсик?👀", "Ты всех могнешь🙂‍↕️",
-  "Ауф🐺", "Стая гордится", "Я расту на рилсах", "Не тыкай, я альфа😤", "Гр-р-р… шучу😏"];
-const SAD = ["Скучаю по рилсам🥺", "Где рилсы?😔", "Волку грустно…", "Покорми меня рилсом🥺"];
+  "Ауф🐺", "Стая гордится", "Я расту на рилсах", "Не тыкай, я альфа😤", "Гр-р-р… шучу😏", "Почеши за ухом🥹", "Где мой рилс?🎬"];
+const SAD = ["Скучаю по рилсам🥺", "Где рилсы?😔", "Волку грустно…", "Покорми меня рилсом🥺", "Миска пустая🥺"];
 
 const q = new URLSearchParams(location.search);
 const num = (k) => Math.max(0, parseInt(q.get(k) || "0", 10) || 0);
-const aura = num("a"), reels = num("r"), streak = num("s"), best = num("b");
-const name = q.get("n") || "";
-const last = q.get("l");
-
+const D = {
+  aura: num("a"), reels: num("r"), streak: num("s"), best: num("b"), last: q.get("l"), name: (q.get("w") || "").trim(),
+  her: q.get("n") || "", ach: (q.get("h") || "").split(",").filter(Boolean), chest: q.get("c") || "",
+  double: q.get("x") === "1", wt: num("wt"), wp: num("wp"), wd: q.get("wd") === "1", gain: num("g"), gainAt: num("gt"),
+  stars: num("st"), owner: q.get("o") === "1",
+};
 let idx = 0;
-RANKS.forEach((r, i) => { if (aura >= r[0]) idx = i; });
+RANKS.forEach((r, i) => { if (D.aura >= r[0]) idx = i; });
+function mskNow() { return new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Moscow" })); }
+function mskToday() { const s = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Moscow" }); return new Date(s + "T00:00:00Z"); }
+const gap = D.last ? Math.round((mskToday() - new Date(D.last + "T00:00:00Z")) / 864e5) : 99;
+const sad = D.reels > 0 && gap >= 2;
+const wolfName = D.name || "Волк";
 
-// сколько дней без рилсов (по Москве — как в боте)
-function mskToday() {
-  const s = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Moscow" });
-  return new Date(s + "T00:00:00Z");
+const tg = window.Telegram && Telegram.WebApp;
+const cloudOk = () => { try { return !!(tg && tg.CloudStorage && tg.isVersionAtLeast("6.9") && tg.initData); } catch (e) { return false; } };
+const store = {
+  get(k, cb) {
+    let local = null; try { local = localStorage.getItem(k); } catch (e) {}
+    if (cloudOk()) { try { tg.CloudStorage.getItem(k, (err, v) => cb(err ? local : (v || local))); return; } catch (e) {} }
+    cb(local);
+  },
+  set(k, v) {
+    try { localStorage.setItem(k, v); } catch (e) {}
+    if (cloudOk()) { try { tg.CloudStorage.setItem(k, v); } catch (e) {} }
+  },
+};
+const haptic = (k) => { try { tg.HapticFeedback.impactOccurred(k); } catch (e) {} };
+const notify = (k) => { try { tg.HapticFeedback.notificationOccurred(k); } catch (e) {} };
+const $ = (id) => document.getElementById(id);
+function toast(t, ms = 2200) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms); }
+function send(obj) {
+  // работает, только если волк открыт кнопкой «🐺 Волк» под полем ввода
+  try { if (tg && tg.initData !== undefined && tg.platform && tg.platform !== "unknown") { tg.sendData(JSON.stringify(obj)); return true; } } catch (e) {}
+  toast("Открой волка кнопкой «🐺 Волк» под полем ввода в боте", 3000); return false;
 }
-const gap = last ? Math.round((mskToday() - new Date(last + "T00:00:00Z")) / 864e5) : 99;
-const sad = reels > 0 ? gap >= 2 : false;
 
-// ---------- волк (SVG) ----------
-function wolfSVG(stage, sad) {
+// ---------- волк ----------
+let outfit = {};
+function defaultOutfit() { const o = {}; ITEMS.filter(it => it.rank > 0 && it.rank <= idx).forEach(it => o[it.slot] = it.id); return o; }
+function wolfSVG(stage, o) {
   const fur = ["#b9bfd6", "#aeb5cf", "#9ea6c4", "#8f97b8", "#7f87ab", "#6f779c", "#5f678e", "#e9d9a8"][stage];
   const dark = ["#7d84a3", "#737a99", "#69708f", "#5f6685", "#555c7b", "#4b5271", "#414867", "#b89a52"][stage];
-  const belly = "#eef0f8";
-  const eyeR = stage <= 1 ? 9 : stage <= 3 ? 7.5 : 6.5;
-  let s = "";
-  // хвост
-  s += `<path d="M150 150 C185 140 192 105 178 92 C176 115 160 128 140 132 Z" fill="${dark}"/>`;
-  // грива у вожака и выше — пушистый воротник за головой
-  if (stage >= 4) {
-    for (let i = 0; i < 11; i++) {
-      const a = Math.PI * (0.05 + i * 0.09), cx = 100 - Math.cos(a) * 50, cy = 118 + Math.sin(a) * 6;
-      s += `<path d="M${cx - 9} ${cy - 6} L${100 - Math.cos(a) * 64} ${cy + 16} L${cx + 9} ${cy - 2} Z" fill="${dark}"/>`;
-    }
+  const belly = "#eef0f8", ink = "#22203a";
+  const eyeR = stage <= 1 ? 9 : stage <= 3 ? 7.8 : 7;
+  const has = (id) => Object.values(o).includes(id);
+  let s = `<defs><radialGradient id="gold"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#ffe58a" stop-opacity="0"/></radialGradient></defs>`;
+  if (has("halo")) s += `<circle cx="100" cy="100" r="96" fill="url(#gold)" opacity=".28"/>`;
+  if (has("cape")) s += `<path class="cape" d="M66 122 Q40 160 34 194 L166 194 Q160 160 134 122 Z" fill="#7b3fe4" stroke="#ffcf3a" stroke-width="3"/>`;
+  s += `<g class="tail"><path d="M146 160 C186 150 196 112 180 96 C178 120 162 134 140 140 Z" fill="${dark}"/><path d="M182 99 C186 106 186 114 182 120 C180 112 178 106 176 102 Z" fill="${belly}"/></g>`;
+  s += `<g class="body">`;
+  if (stage >= 4) for (let i = 0; i < 11; i++) {
+    const a = Math.PI * (0.05 + i * 0.09), cx = 100 - Math.cos(a) * 50, cy = 118 + Math.sin(a) * 6;
+    s += `<path d="M${cx - 9} ${cy - 6} L${100 - Math.cos(a) * 64} ${cy + 16} L${cx + 9} ${cy - 2} Z" fill="${dark}"/>`;
   }
-  // тело
-  s += `<ellipse cx="100" cy="155" rx="${46 + stage * 1.5}" ry="34" fill="${fur}"/>`;
-  s += `<ellipse cx="100" cy="162" rx="26" ry="22" fill="${belly}"/>`;
-  // лапы
+  s += `<ellipse cx="100" cy="155" rx="${46 + stage * 1.5}" ry="34" fill="${fur}"/><ellipse cx="100" cy="162" rx="26" ry="22" fill="${belly}"/>`;
   s += `<ellipse cx="78" cy="186" rx="13" ry="8" fill="${dark}"/><ellipse cx="122" cy="186" rx="13" ry="8" fill="${dark}"/>`;
-  // уши
-  const earDrop = sad ? 10 : 0;
-  s += `<path d="M58 ${70 + earDrop} L66 ${22 + earDrop * 1.5} L92 58 Z" fill="${dark}"/>`;
-  s += `<path d="M142 ${70 + earDrop} L134 ${22 + earDrop * 1.5} L108 58 Z" fill="${dark}"/>`;
-  s += `<path d="M66 ${64 + earDrop} L70 ${36 + earDrop * 1.4} L86 60 Z" fill="#f2b8c6"/>`;
-  s += `<path d="M134 ${64 + earDrop} L130 ${36 + earDrop * 1.4} L114 60 Z" fill="#f2b8c6"/>`;
-  // голова
+  s += `<path d="M72 188 v-4 M78 189 v-5 M84 188 v-4 M116 188 v-4 M122 189 v-5 M128 188 v-4" stroke="${ink}" stroke-width="1.5" opacity=".3" stroke-linecap="round"/></g>`;
+  const e = sad ? 10 : 0;
+  s += `<g class="head">`;
+  s += `<g class="earL"><path d="M58 ${70 + e} L66 ${22 + e * 1.5} L92 58 Z" fill="${dark}"/><path d="M66 ${64 + e} L70 ${36 + e * 1.4} L86 60 Z" fill="#f2b8c6"/></g>`;
+  s += `<g class="earR"><path d="M142 ${70 + e} L134 ${22 + e * 1.5} L108 58 Z" fill="${dark}"/><path d="M134 ${64 + e} L130 ${36 + e * 1.4} L114 60 Z" fill="#f2b8c6"/></g>`;
   s += `<path d="M100 40 C140 40 156 70 152 96 C148 122 126 134 100 134 C74 134 52 122 48 96 C44 70 60 40 100 40 Z" fill="${fur}"/>`;
-  // щёки-«баки»
   s += `<path d="M50 98 L36 112 L58 112 Z" fill="${fur}"/><path d="M150 98 L164 112 L142 112 Z" fill="${fur}"/>`;
-  // маска
   s += `<path d="M100 74 C122 74 134 92 132 108 C130 124 116 132 100 132 C84 132 70 124 68 108 C66 92 78 74 100 74 Z" fill="${belly}"/>`;
-  // глаза
-  if (stage >= 5) {
-    // очки альфы
-    s += `<path d="M58 84 H96 V92 C96 104 88 110 78 110 C66 110 58 102 58 92 Z" fill="#14121f"/>`;
-    s += `<path d="M104 84 H142 V92 C142 102 134 110 122 110 C112 110 104 104 104 92 Z" fill="#14121f"/>`;
-    s += `<rect x="94" y="85" width="12" height="4" fill="#14121f"/>`;
-    s += `<path d="M64 89 L74 89" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
-    s += `<path d="M110 89 L120 89" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
-  } else if (sad) {
-    s += `<path d="M70 92 Q78 100 88 92" stroke="#22203a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-    s += `<path d="M112 92 Q122 100 130 92" stroke="#22203a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-    s += `<ellipse cx="84" cy="106" rx="3" ry="5" fill="#8fd0ff" opacity=".9"/>`;
+  s += `<ellipse cx="68" cy="113" rx="7" ry="4" fill="#ff9fb4" opacity=".45"/><ellipse cx="132" cy="113" rx="7" ry="4" fill="#ff9fb4" opacity=".45"/>`;
+  if (sad) {
+    s += `<g class="eyes"><path d="M70 92 Q78 99 88 92" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M112 92 Q122 99 130 92" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+    s += `<ellipse class="tear" cx="82" cy="102" rx="2.6" ry="4" fill="#8fd0ff"/>`;
   } else {
-    s += `<circle cx="79" cy="92" r="${eyeR}" fill="#22203a"/><circle cx="121" cy="92" r="${eyeR}" fill="#22203a"/>`;
-    s += `<circle cx="${81.5}" cy="${89}" r="${eyeR * 0.38}" fill="#fff"/><circle cx="${123.5}" cy="${89}" r="${eyeR * 0.38}" fill="#fff"/>`;
+    s += `<g class="eyes"><circle cx="79" cy="92" r="${eyeR}" fill="${ink}"/><circle cx="121" cy="92" r="${eyeR}" fill="${ink}"/>`;
+    s += `<circle cx="81.5" cy="89" r="${eyeR * .38}" fill="#fff"/><circle cx="123.5" cy="89" r="${eyeR * .38}" fill="#fff"/></g>`;
   }
-  // нос и рот
-  s += `<path d="M92 108 Q100 103 108 108 Q104 116 100 116 Q96 116 92 108 Z" fill="#22203a"/>`;
-  if (sad) s += `<path d="M90 126 Q100 119 110 126" stroke="#22203a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if (has("shades")) {
+    s += `<path d="M58 84 H96 V92 C96 104 88 110 78 110 C66 110 58 102 58 92 Z" fill="#14121f"/>`;
+    s += `<path d="M104 84 H142 V92 C142 102 134 110 122 110 C112 110 104 104 104 92 Z" fill="#14121f"/><rect x="94" y="85" width="12" height="4" fill="#14121f"/>`;
+    s += `<path d="M64 89 L74 89 M110 89 L120 89" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
+  }
+  s += `<path d="M92 108 Q100 103 108 108 Q104 116 100 116 Q96 116 92 108 Z" fill="${ink}"/><ellipse cx="98" cy="108" rx="2.5" ry="1.4" fill="#fff" opacity=".5"/>`;
+  if (sad) s += `<path d="M90 126 Q100 119 110 126" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
   else {
-    s += `<path d="M100 116 V121 M100 121 Q92 128 86 122 M100 121 Q108 128 114 122" stroke="#22203a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-    if (stage === 1) s += `<path d="M96 124 Q100 134 104 124 Z" fill="#ff8fa8"/>`;
+    s += `<path d="M100 116 V121 M100 121 Q92 128 86 122 M100 121 Q108 128 114 122" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    if (stage <= 1) s += `<path d="M96 124 Q100 134 104 124 Z" fill="#ff8fa8"/>`;
     if (stage >= 3) s += `<path d="M89 124 L91 130 L93 124 Z M107 124 L109 130 L111 124 Z" fill="#fff"/>`;
   }
-  // корона
-  if (stage >= 6) {
-    s += `<path d="M76 46 L80 22 L92 36 L100 16 L108 36 L120 22 L124 46 Z" fill="#ffcf3a" stroke="#d99a12" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if (has("scarf")) {
+    s += `<path d="M60 128 Q100 146 140 128 L142 140 Q100 158 58 140 Z" fill="#e8455a"/>`;
+    s += `<path d="M70 133 L72 146 M84 137 L85 150 M98 139 L98 152 M112 138 L111 151 M126 134 L124 147" stroke="#fff" stroke-width="3" opacity=".75"/>`;
+    s += `<path d="M118 142 L128 176 L114 178 L108 146 Z" fill="#d23a4f"/>`;
+  }
+  if (has("chain")) {
+    for (let i = 0; i <= 12; i++) { const t = i / 12; s += `<ellipse cx="${66 + t * 68}" cy="${130 + Math.sin(t * Math.PI) * 16}" rx="3.4" ry="2.4" fill="none" stroke="#ffcf3a" stroke-width="2"/>`; }
+    s += `<circle cx="100" cy="153" r="8" fill="#ffcf3a" stroke="#d99a12" stroke-width="2"/><text x="100" y="157" text-anchor="middle" font-size="10" font-weight="900" fill="#8a5a00" font-family="-apple-system, sans-serif">A</text>`;
+  }
+  if (has("flower")) s += `<g transform="translate(140 50)">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-7" rx="4.5" ry="7" fill="#ffb3d1" transform="rotate(${a})"/>`).join("")}<circle r="4" fill="#ffd34d"/></g>`;
+  if (has("cap")) {
+    s += `<path d="M62 56 Q64 26 100 24 Q136 26 138 56 Z" fill="#2f7cf6"/><path d="M118 54 Q150 50 170 58 Q150 64 120 62 Z" fill="#1f5fd0"/>`;
+    s += `<circle cx="100" cy="25" r="4" fill="#1f5fd0"/><text x="100" y="47" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" font-family="-apple-system, sans-serif">A</text>`;
+  }
+  if (has("crown")) {
+    s += `<path d="M74 48 L78 20 L91 35 L100 12 L109 35 L122 20 L126 48 Z" fill="#ffcf3a" stroke="#d99a12" stroke-width="2.5" stroke-linejoin="round"/>`;
     s += `<circle cx="100" cy="36" r="4" fill="#ff5f7e"/><circle cx="85" cy="40" r="3" fill="#5fc8ff"/><circle cx="115" cy="40" r="3" fill="#5fc8ff"/>`;
   }
-  // искры у легенды
-  if (stage >= 7) {
-    [[30, 40], [172, 56], [24, 132], [178, 150], [150, 20]].forEach(([x, y], i) =>
-      s += `<path d="M${x} ${y - 8} L${x + 2.5} ${y - 2.5} L${x + 8} ${y} L${x + 2.5} ${y + 2.5} L${x} ${y + 8} L${x - 2.5} ${y + 2.5} L${x - 8} ${y} L${x - 2.5} ${y - 2.5} Z" fill="#ffe58a"><animate attributeName="opacity" values="1;.2;1" dur="${1.6 + i * .3}s" repeatCount="indefinite"/></path>`);
-  }
+  if (has("halo")) s += `<g class="haloring"><ellipse cx="100" cy="${has("crown") || has("cap") ? 4 : 18}" rx="30" ry="7" fill="none" stroke="#ffe58a" stroke-width="5"/></g>`;
+  s += `</g>`;
+  if (stage >= 7 || has("halo")) [[24, 40], [176, 56], [20, 132], [182, 150], [152, 16]].forEach(([x, y], i) =>
+    s += `<path d="M${x} ${y - 8} L${x + 2.5} ${y - 2.5} L${x + 8} ${y} L${x + 2.5} ${y + 2.5} L${x} ${y + 8} L${x - 2.5} ${y + 2.5} L${x - 8} ${y} L${x - 2.5} ${y - 2.5} Z" fill="#ffe58a"><animate attributeName="opacity" values="1;.15;1" dur="${1.5 + i * .35}s" repeatCount="indefinite"/></path>`);
   return s;
 }
-
-// ---------- отрисовка ----------
-const $ = (id) => document.getElementById(id);
-const wolf = $("wolf");
-const scale = 0.72 + idx * 0.04;
-wolf.style.setProperty("--s", scale);
-wolf.style.transform = `scale(${scale})`;
-wolf.innerHTML = wolfSVG(idx, sad);
+const wolf = $("wolf"), wrap = $("wolfwrap");
+wrap.style.setProperty("--s", (0.74 + idx * 0.038).toFixed(3));
+function drawWolf() { wolf.innerHTML = wolfSVG(idx, outfit); wolf.classList.toggle("sad", sad); }
 document.documentElement.style.setProperty("--glow", GLOW[idx]);
 
-$("hello").textContent = name ? `${name}, это твой волк` : "Твой волк";
-$("title").textContent = RANKS[idx][1];
+// ---------- тексты ----------
+$("hello").textContent = D.owner ? "Её волк (ты смотришь как владелец)" : D.her ? `${D.her}, это твой волк` : "Твой волк";
+$("title").textContent = wolfName;
+if (!D.owner) { const nb = $("namebtn"); nb.hidden = false; if (D.name) { nb.textContent = "✏️"; nb.style.animation = "none"; } }
+const chips = [[`${RANKS[idx][2]} ${RANKS[idx][1]}`, 0]];
+if (D.streak >= 3) chips.push([`🔥 ${D.streak} дн. подряд`, 1]);
+if (D.double) chips.push(["⚡ x2 на рилсы", 1]);
+if (D.stars) chips.push([`⭐ рилсов дня: ${D.stars}`, 0]);
+$("chips").innerHTML = chips.map(([c, hot]) => `<span class="chip${hot ? " hot" : ""}">${c}</span>`).join("");
 $("rank").textContent = `${RANKS[idx][2]} ${RANKS[idx][1]}`;
 $("lvl").textContent = `ур. ${idx + 1} из ${RANKS.length}`;
-$("mood").textContent = reels === 0 ? "Волчонок ждёт первый рилс👀" : sad ? "Волк скучает: давно не было рилсов🥺" : streak >= 3 ? `Серия ${streak} дн. — волк на подъёме🔥` : "Волк сыт и доволен";
-
+$("mood").textContent = D.reels === 0 ? `${wolfName} ждёт первый рилс👀` : sad ? `${wolfName} скучает: давно не было рилсов🥺`
+  : D.streak >= 3 ? `Серия ${D.streak} дн., ${wolfName} на подъёме🔥` : `${wolfName} сыт и доволен`;
 function count(el, to) {
-  const t0 = performance.now(), d = 900;
-  (function f(t) { const k = Math.min(1, (t - t0) / d); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
+  const t0 = performance.now();
+  (function f(t) { const k = Math.min(1, (t - t0) / 1000); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
 }
-count($("aura"), aura); count($("reels"), reels); count($("streak"), streak);
-
+count($("aura"), D.aura); count($("reels"), D.reels); count($("streak"), D.streak);
 if (idx + 1 < RANKS.length) {
   const from = RANKS[idx][0], to = RANKS[idx + 1][0];
-  setTimeout(() => $("fill").style.width = Math.max(3, (aura - from) / (to - from) * 100) + "%", 150);
-  $("next").textContent = `До «${RANKS[idx + 1][1]}» — ${to - aura} ауры (≈${Math.ceil((to - aura) / 10)} рилсов)`;
+  setTimeout(() => $("fill").style.width = Math.max(3, (D.aura - from) / (to - from) * 100) + "%", 200);
+  $("next").textContent = `До «${RANKS[idx + 1][1]}» — ${to - D.aura} ауры (≈${Math.ceil((to - D.aura) / 10)} рилсов)` + (D.best ? ` · рекорд серии ${D.best} дн.` : "");
+} else { setTimeout(() => $("fill").style.width = "100%", 200); $("next").textContent = "Максимальный ранг. Выше только звёзды⭐"; }
+
+if (D.wt) {
+  $("weektext").textContent = D.wd ? `Выполнено: ${D.wt} рилсов за неделю, +100 ауры уже твои✅` : `Скинь ${D.wt} рилсов до конца воскресенья и забери +100 ауры`;
+  setTimeout(() => $("weekfill").style.width = Math.max(3, Math.min(1, D.wp / D.wt) * 100) + "%", 300);
+  const dl = 7 - ((mskNow().getDay() + 6) % 7);
+  $("weeknote").textContent = D.wd ? "Новое испытание — в понедельник" : `${Math.min(D.wp, D.wt)} из ${D.wt} · дней осталось: ${dl}`;
+} else $("weekcard").hidden = true;
+
+$("ladder").innerHTML = RANKS.map((r, i) => {
+  const gift = ITEMS.find(it => it.rank === i && i > 0);
+  return `<li class="${i < idx ? "" : i === idx ? "cur" : "locked"}"><span class="ico">${i <= idx ? r[2] : "🔒"}</span>` +
+    `<span class="nm">${r[1]}${gift ? `<span class="gift">${gift.ic}</span>` : ""}</span><span class="need">${i <= idx ? (i === idx ? "сейчас" : "✓") : r[0] + " ауры"}</span></li>`;
+}).join("");
+
+function drawBadges(fresh) {
+  $("achcount").textContent = `${D.ach.length} из ${ACH.length}`;
+  $("badges").innerHTML = ACH.map(([id, ic, nm, desc, secret]) => {
+    const got = D.ach.includes(id), hide = secret && !got;
+    return `<button class="badge ${got ? "got" : "no"}${fresh.includes(id) ? " shine" : ""}" data-d="${hide ? "Секретное достижение🤫" : (got ? "✅ " : "🔒 ") + desc}">` +
+      `<span class="ic">${hide ? "❔" : ic}</span><span class="nm">${hide ? "???" : nm}</span></button>`;
+  }).join("");
+  document.querySelectorAll(".badge").forEach(b => b.onclick = () => { haptic("light"); toast(b.dataset.d); });
+}
+
+function drawOutfits() {
+  $("outfits").innerHTML = ITEMS.map(it => {
+    const locked = it.rank > idx, on = outfit[it.slot] === it.id;
+    return `<button class="item${locked ? " locked" : ""}${on ? " on" : ""}" data-id="${it.id}">${locked ? "🔒" : it.ic}<small>${locked ? RANKS[it.rank][1] : it.nm}</small></button>`;
+  }).join("");
+  document.querySelectorAll(".item").forEach(b => b.onclick = () => {
+    const it = ITEMS.find(x => x.id === b.dataset.id);
+    if (it.rank > idx) { haptic("light"); toast(`Откроется на ранге «${RANKS[it.rank][1]}»`); return; }
+    haptic("medium");
+    if (outfit[it.slot] === it.id) delete outfit[it.slot]; else outfit[it.slot] = it.id;
+    store.set("wolfOutfit", JSON.stringify(outfit));
+    drawOutfits(); drawWolf(); jump(); burst(["✨", "💫"], 4);
+  });
+}
+
+// ---------- сундук ----------
+function untilMidnight() { const n = mskNow(), m = new Date(n); m.setHours(24, 0, 0, 0); const s = Math.max(0, (m - n) / 1000); return `${Math.floor(s / 3600)} ч ${Math.floor(s % 3600 / 60)} мин`; }
+const chestEl = $("chest"), info = $("chestinfo");
+const chestReady = !D.owner && CHEST[D.chest];
+if (D.owner) {
+  chestEl.className = D.chest === "1" ? "empty" : "ready";
+  info.innerHTML = D.chest === "1" ? `<h3>🧰 Сундук</h3><div class="sub">Сегодня она его уже открыла</div>`
+    : `<h3>🧰 Её сундук</h3><div class="sub">Сегодня внутри: <b>${CHEST[D.chest] || "?"}</b><br>Открыть может только она😏</div>`;
+} else if (!chestReady) {
+  chestEl.className = "empty";
+  info.innerHTML = `<h3>🧰 Сундук открыт</h3><div class="sub">Следующий через ${untilMidnight()}</div>`;
 } else {
-  setTimeout(() => $("fill").style.width = "100%", 150);
-  $("next").textContent = "Максимальный ранг. Выше только звёзды⭐";
+  chestEl.className = "ready";
+  info.innerHTML = `<h3>🧰 Сундук дня</h3><div class="sub">Тапни, чтобы открыть. Внутри от +5 ауры до джекпота💎</div>`;
 }
-if (best > 0) $("next").textContent += ` · рекорд серии: ${best} дн.`;
+let chestBusy = false;
+chestEl.onclick = () => {
+  if (D.owner) { toast("Это её сундук😏"); return; }
+  if (!chestReady) { toast("Сегодня сундук уже открыт🙂"); return; }
+  if (chestBusy) return;
+  chestBusy = true;
+  chestEl.className = "shake"; haptic("light");
+  setTimeout(() => haptic("medium"), 250); setTimeout(() => haptic("heavy"), 500);
+  setTimeout(() => {
+    chestEl.className = "open"; notify("success");
+    const jp = D.chest === "jp";
+    burst(jp ? ["💎", "✨", "💰"] : ["✨", "⭐"], jp ? 16 : 8, chestEl);
+    if (jp) confetti();
+    info.innerHTML = `<div class="sub">В сундуке:</div><div class="reward">${CHEST[D.chest]}</div><button class="btn" id="claim">Забрать</button>`;
+    $("claim").onclick = () => { haptic("heavy"); if (send({ a: "chest" })) $("claim").textContent = "…"; };
+  }, 780);
+};
 
-$("ladder").innerHTML = RANKS.map((r, i) =>
-  `<li class="${i < idx ? "" : i === idx ? "cur" : "locked"}"><span class="ico">${i <= idx ? r[2] : "🔒"}</span>` +
-  `<span class="nm">${r[1]}</span><span class="need">${i <= idx ? (i === idx ? "сейчас" : "✓") : r[0] + " ауры"}</span></li>`).join("");
+// ---------- имя ----------
+$("namebtn").onclick = () => { haptic("light"); $("namesheet").classList.add("show"); $("nameinput").value = D.name; setTimeout(() => $("nameinput").focus(), 250); };
+$("namecancel").onclick = () => $("namesheet").classList.remove("show");
+$("namesave").onclick = () => {
+  const v = $("nameinput").value.trim().slice(0, 20);
+  if (!v) { toast("Напиши имя🙂"); return; }
+  haptic("heavy");
+  if (send({ a: "name", v })) $("namesave").textContent = "…";
+};
 
-// звёзды
-const sky = $("sky");
-for (let i = 0; i < 45; i++) {
-  const st = document.createElement("div"); st.className = "star";
-  st.style.left = Math.random() * 100 + "%"; st.style.top = Math.random() * 70 + "%";
-  st.style.animationDelay = Math.random() * 3 + "s"; sky.appendChild(st);
+// ---------- эффекты ----------
+function burst(list, n, from) {
+  const r = (from || wrap).getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("div"); el.className = "float"; el.textContent = list[i % list.length];
+    el.style.left = (r.left + r.width / 2 - 12 + (Math.random() - .5) * r.width * .8) + "px";
+    el.style.top = (r.top + window.scrollY + r.height * .35 + (Math.random() - .5) * 40) + "px";
+    el.style.animationDelay = (i * 0.05) + "s";
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1700 + i * 50);
+  }
 }
-
-// ---------- Telegram ----------
-const tg = window.Telegram && Telegram.WebApp;
-try { tg.ready(); tg.expand(); tg.setHeaderColor("#1c1446"); tg.setBackgroundColor("#0d1230"); } catch (e) {}
-const haptic = (k) => { try { tg.HapticFeedback.impactOccurred(k); } catch (e) {} };
-
-// тап по волку
 let hideT;
-wolf.addEventListener("click", () => {
-  wolf.classList.remove("bounce"); void wolf.offsetWidth; wolf.classList.add("bounce");
-  haptic("medium");
-  const list = sad ? SAD : PHRASES;
-  const b = $("bubble"); b.textContent = list[Math.floor(Math.random() * list.length)]; b.classList.add("show");
-  clearTimeout(hideT); hideT = setTimeout(() => b.classList.remove("show"), 1600);
-});
+function say(t, ms = 1700) { const b = $("bubble"); b.textContent = t; b.classList.add("show"); clearTimeout(hideT); hideT = setTimeout(() => b.classList.remove("show"), ms); }
+function happy(ms = 2000) { if (sad) return; wolf.classList.add("happy"); clearTimeout(happy.t); happy.t = setTimeout(() => wolf.classList.remove("happy"), ms); }
+function jump(kind = "jump") { wrap.classList.remove("jump", "spin"); void wrap.offsetWidth; wrap.classList.add(kind); }
 
-// конфетти, если ранг вырос с прошлого открытия
+let taps = 0, tapT, holdT = null, howling = false, spinAt = 0;
+function howl() {
+  if (howling) return; howling = true;
+  wolf.classList.remove("sad", "happy"); wolf.classList.add("howling"); $("moon").classList.add("howl");
+  say(idx >= 4 ? "Ау-у-у-у-у!🌕" : "Ау-у… (пока тоненько)🌕", 2200); haptic("heavy");
+  setTimeout(() => haptic("medium"), 500); setTimeout(() => haptic("light"), 1000);
+  setTimeout(() => { wolf.classList.remove("howling"); wolf.classList.toggle("sad", sad); $("moon").classList.remove("howl"); howling = false; }, 2250);
+}
+wrap.addEventListener("pointerdown", () => { clearTimeout(holdT); holdT = setTimeout(() => { holdT = null; howl(); }, 600); });
+wrap.addEventListener("pointerup", () => {
+  if (holdT === null) return; clearTimeout(holdT); holdT = null;
+  if (wrap.classList.contains("spin") && performance.now() - spinAt < 950) return; // не сбивать кручение
+  taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 900);
+  if (taps >= 5) { taps = 0; spinAt = performance.now(); jump("spin"); notify("success"); say("Уи-и-и!🌀"); burst(["💫", "✨"], 6); return; }
+  jump(); haptic("medium"); happy();
+  if (!sad) burst(["💜", "🐾", "✨"], 3);
+  const list = sad ? SAD : PHRASES;
+  say(list[Math.floor(Math.random() * list.length)]);
+});
+wrap.addEventListener("pointercancel", () => { clearTimeout(holdT); holdT = null; });
+wrap.addEventListener("contextmenu", (e) => e.preventDefault());
+
+function dropBone() {
+  const stage = $("stage"), bowl = $("bowl").getBoundingClientRect(), st = stage.getBoundingClientRect();
+  const bone = document.createElement("div"); bone.className = "bone drop";
+  bone.innerHTML = `<svg viewBox="0 0 40 18"><g transform="translate(0 4)"><circle cx="5" cy="2" r="4" fill="#fff6e0"/><circle cx="5" cy="9" r="4" fill="#fff6e0"/><circle cx="35" cy="2" r="4" fill="#fff6e0"/><circle cx="35" cy="9" r="4" fill="#fff6e0"/><rect x="5" y="2" width="30" height="7" rx="3" fill="#fff6e0"/></g></svg>`;
+  bone.style.left = (bowl.left - st.left + 12) + "px"; bone.style.top = (bowl.top - st.top - 4) + "px";
+  stage.appendChild(bone);
+  setTimeout(() => {
+    haptic("medium"); happy(3000); jump();
+    const g = document.createElement("div"); g.className = "gain"; g.textContent = `+${D.gain}`;
+    g.style.left = (bowl.left - st.left + 8) + "px"; g.style.top = (bowl.top - st.top - 42) + "px";
+    stage.appendChild(g); setTimeout(() => g.remove(), 2100);
+    say("Ням! Аура поднята😋", 1800);
+  }, 830);
+  setTimeout(() => bone.remove(), 6000);
+}
+
+const sky = $("sky");
+for (let i = 0; i < 55; i++) {
+  const st = document.createElement("div"); st.className = "star";
+  st.style.left = Math.random() * 100 + "%"; st.style.top = Math.random() * 75 + "%";
+  st.style.animationDelay = Math.random() * 3 + "s"; st.style.animationDuration = (2 + Math.random() * 3) + "s"; sky.appendChild(st);
+}
+const shoot = document.createElement("div"); shoot.className = "shoot"; sky.appendChild(shoot);
+setInterval(() => { shoot.style.left = (40 + Math.random() * 60) + "%"; shoot.style.top = (Math.random() * 30) + "%"; shoot.classList.remove("go"); void shoot.offsetWidth; shoot.classList.add("go"); }, 7000);
+
 function confetti() {
   const c = $("confetti"), x = c.getContext("2d");
-  c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; x.scale(devicePixelRatio, devicePixelRatio);
+  c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
   const cols = ["#ffcf5a", "#ff8fb1", "#7aa8ff", "#7af0d0", "#fff"];
-  const ps = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .35, vx: (Math.random() - .5) * 12,
-    vy: Math.random() * -12 - 3, r: Math.random() * 6 + 3, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6 }));
+  const ps = Array.from({ length: 150 }, () => ({ x: innerWidth / 2, y: innerHeight * .3, vx: (Math.random() - .5) * 13,
+    vy: Math.random() * -13 - 3, r: Math.random() * 6 + 3, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6 }));
   const t0 = performance.now();
   (function f(t) {
     x.clearRect(0, 0, innerWidth, innerHeight);
-    ps.forEach(p => { p.vy += .32; p.x += p.vx; p.y += p.vy; p.a += .2; x.fillStyle = p.c;
+    ps.forEach(p => { p.vy += .3; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += .2; x.fillStyle = p.c;
       x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
-    if (t - t0 < 3500) requestAnimationFrame(f); else x.clearRect(0, 0, innerWidth, innerHeight);
+    if (t - t0 < 3600) requestAnimationFrame(f); else x.clearRect(0, 0, innerWidth, innerHeight);
   })(t0);
 }
-try {
-  const seen = parseInt(localStorage.getItem("wolfRank") ?? "-1", 10);
-  if (seen >= 0 && idx > seen) {
-    setTimeout(() => { confetti(); haptic("heavy"); const b = $("bubble"); b.textContent = `Новый ранг: ${RANKS[idx][1]}!`; b.classList.add("show"); setTimeout(() => b.classList.remove("show"), 2500); }, 500);
-  }
-  localStorage.setItem("wolfRank", String(idx));
-} catch (e) {}
+
+// ---------- запуск ----------
+try { tg.ready(); tg.expand(); tg.setHeaderColor("#1b1446"); tg.setBackgroundColor("#0b1029"); } catch (e) {}
+drawWolf();
+const pre = D.owner ? "owner_" : "";
+store.get(pre + "wolfOutfit", (v) => {
+  let saved = null; try { saved = v ? JSON.parse(v) : null; } catch (e) {}
+  outfit = saved || defaultOutfit();
+  Object.keys(outfit).forEach(k => { const it = ITEMS.find(x => x.id === outfit[k]); if (!it || it.rank > idx) delete outfit[k]; });
+  store.get(pre + "wolfRank", (rv) => {
+    const seen = rv ? parseInt(rv, 10) : -1;
+    if (seen >= 0 && idx > seen) {
+      ITEMS.filter(it => it.rank > seen && it.rank <= idx && it.rank > 0).forEach(it => outfit[it.slot] = it.id); // новая вещь — сразу надеть
+      setTimeout(() => { confetti(); notify("success"); say(`Новый ранг: ${RANKS[idx][1]}!`, 2600); }, 600);
+    }
+    store.set(pre + "wolfOutfit", JSON.stringify(outfit));
+    store.set(pre + "wolfRank", String(idx));
+    drawWolf(); drawOutfits();
+  });
+});
+store.get(pre + "wolfAch", (v) => {
+  const fresh = v === null || v === undefined ? [] : D.ach.filter(a => !v.split(",").includes(a));
+  drawBadges(fresh);
+  if (fresh.length) setTimeout(() => { notify("success"); toast(`🏅 Новое достижение: ${ACH.find(a => a[0] === fresh[0])[2]}`, 2800); }, 1500);
+  store.set(pre + "wolfAch", D.ach.join(","));
+});
+store.get(pre + "wolfGain", (v) => {
+  if (D.gain > 0 && D.gainAt && Date.now() / 1000 - D.gainAt < 6 * 3600 && String(D.gainAt) !== v) setTimeout(dropBone, 900);
+  store.set(pre + "wolfGain", String(D.gainAt));
+});
+setInterval(() => { if (!howling && !sad && Math.random() < .25) say(PHRASES[Math.floor(Math.random() * PHRASES.length)], 1500); }, 15000);
 </script>
 </body>
 </html>
